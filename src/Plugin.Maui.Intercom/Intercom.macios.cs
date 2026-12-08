@@ -607,7 +607,62 @@ partial class IntercomImplementation : IIntercom
         }
     }
 
-    private static IntercomException ToException(NSError? error) => error is null
-        ? new IntercomException("The Intercom operation failed and reported no error.")
-        : new IntercomException(error.LocalizedDescription, (int)error.Code, error.Domain);
+    private static IntercomException ToException(NSError? error) =>
+        IntercomErrorMapper.FromApple(error is null ? null : Snapshot(error, 0));
+
+    // Converts an NSError into the platform-neutral shape IntercomErrorMapper works on, so the
+    // mapping (message, Data keys, credential redaction) is tested without a device. Values
+    // become strings or primitives here; credential filtering happens in the mapper.
+    private static NativeErrorInfo Snapshot(NSError error, int depth)
+    {
+        var userInfo = new List<KeyValuePair<string, object?>>();
+        if (error.UserInfo is { } dictionary)
+        {
+            foreach (var (key, value) in dictionary)
+            {
+                var name = key?.ToString();
+                if (string.IsNullOrEmpty(name))
+                {
+                    continue;
+                }
+
+                userInfo.Add(new(name, ToManaged(value, depth)));
+            }
+        }
+
+        return new NativeErrorInfo(error.LocalizedDescription, (long)error.Code, error.Domain, userInfo);
+    }
+
+    private static object? ToManaged(NSObject? value, int depth) => value switch
+    {
+        null or NSNull => null,
+        NSError nested => depth < 4 ? Snapshot(nested, depth + 1) : nested.LocalizedDescription,
+        NSString s => s.ToString(),
+        NSNumber n => n.ObjCType switch
+        {
+            "c" or "B" => n.BoolValue,
+            "f" or "d" => n.DoubleValue,
+            _ => n.Int64Value
+        },
+        // A response body, when the SDK attaches one. Kept only when it is short UTF-8 text.
+        NSData data when data.Length <= IntercomErrorMapper.MaxValueLength =>
+            TryDecodeUtf8(data.ToArray()) ?? $"<{data.Length} bytes>",
+        NSData data => $"<{data.Length} bytes>",
+        NSUrl url => url.AbsoluteString,
+        NSDate date => ((DateTime)date).ToUniversalTime().ToString("O", System.Globalization.CultureInfo.InvariantCulture),
+        NSHttpUrlResponse response => (long)response.StatusCode,
+        _ => value.Description
+    };
+
+    private static string? TryDecodeUtf8(byte[] bytes)
+    {
+        try
+        {
+            return new System.Text.UTF8Encoding(false, true).GetString(bytes);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
 }

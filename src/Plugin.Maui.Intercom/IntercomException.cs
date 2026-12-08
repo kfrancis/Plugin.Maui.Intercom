@@ -13,6 +13,15 @@ namespace Plugin.Maui.Intercom;
 ///         On Android the code comes from <c>IntercomError.getErrorCode()</c>; on iOS from
 ///         <c>NSError.Code</c>, with <see cref="NativeDomain" /> holding <c>NSError.Domain</c>.
 ///     </para>
+///     <para>
+///         Exceptions raised from a native failure also copy the code, domain, HTTP status and
+///         (on iOS) every non-credential <c>NSError.UserInfo</c> entry into
+///         <see cref="Exception.Data" /> under the keys in <see cref="DataKeys" />, with string or
+///         primitive values only, so error trackers that record the message and <c>Data</c>
+///         see them. The message carries the HTTP status and the server's reason whenever the
+///         SDK reports them. Anything that looks like a JWT, a user hash or a bearer credential
+///         is redacted from both.
+///     </para>
 /// </remarks>
 public sealed class IntercomException : Exception
 {
@@ -63,4 +72,40 @@ public sealed class IntercomException : Exception
     ///     <c>IntercomError</c> has no domain concept.
     /// </summary>
     public string? NativeDomain { get; }
+
+    /// <summary>
+    ///     The HTTP status of the request Intercom rejected, or <see langword="null" /> when the
+    ///     failure did not come from an HTTP response (or the SDK did not report one).
+    /// </summary>
+    /// <remarks>
+    ///     On Android it is parsed from the SDK's <c>"ERROR - [HTTP 400] - …"</c> message — the
+    ///     SDK's own error code there is a constant 1001 for every HTTP failure. On iOS it comes
+    ///     from the <c>kIntercomHTTPStatusCode</c> <c>userInfo</c> entry, falling back to the
+    ///     <c>"HTTP Error: 400 …"</c> description and then to the underlying error.
+    /// </remarks>
+    public int? HttpStatus { get; init; }
+
+    /// <summary>
+    ///     The <see cref="Exception.Data" /> keys an <see cref="IntercomException" /> raised from a
+    ///     native failure is filled in under.
+    /// </summary>
+    public static class DataKeys
+    {
+        /// <summary><see cref="IntercomException.ErrorCode" />, as an <see cref="int" />.</summary>
+        public const string ErrorCode = "Intercom.ErrorCode";
+
+        /// <summary><see cref="IntercomException.NativeDomain" />, as a <see cref="string" /> (iOS only).</summary>
+        public const string NativeDomain = "Intercom.NativeDomain";
+
+        /// <summary><see cref="IntercomException.HttpStatus" />, as an <see cref="int" />.</summary>
+        public const string HttpStatus = "Intercom.HttpStatus";
+
+        /// <summary>
+        ///     Prefix for <c>NSError.UserInfo</c> entries on iOS: <c>Intercom.UserInfo.&lt;key&gt;</c>.
+        ///     A nested error (such as <c>NSUnderlyingError</c>) becomes
+        ///     <c>Intercom.UserInfo.&lt;key&gt;.Domain</c>, <c>.Code</c>, <c>.Description</c> and
+        ///     <c>.UserInfo.&lt;key&gt;</c>.
+        /// </summary>
+        public const string UserInfoPrefix = "Intercom.UserInfo.";
+    }
 }

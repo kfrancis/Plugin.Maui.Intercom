@@ -200,6 +200,11 @@ Three Android-specific traps, all fixed and all easy to reintroduce:
 
 - `IIntercom` - Public interface defining all Intercom operations
 - `Intercom` - Static accessor class providing `Intercom.Default` singleton
+- `IntercomErrorMapper` - Platform-neutral conversion of native failures into
+  `IntercomException` (message, `HttpStatus`, `Exception.Data`, credential redaction). iOS
+  snapshots the `NSError` into `NativeErrorInfo` first so the mapping is tested without a
+  device. Its `userInfo` keys (`kIntercomHTTPStatusCode`) and Android's
+  `"ERROR - [HTTP n] - …"` format were read off the SDK binaries; re-check them on an SDK bump.
 - `IntercomImplementation` - Platform-specific implementations
 - `IntercomOptions` - Both platforms' API keys and identity-verification secrets, plus
   `LogLevel`/`AutoInitialize`. Platform-neutral on purpose (`OperatingSystem.IsAndroid()`,

@@ -110,7 +110,14 @@ public partial class MainPage : ContentPage
         }
         catch (IntercomException e)
         {
-            SetStatus($"{label} failed ({e.ErrorCode?.ToString() ?? "no code"}): {e.Message}");
+            SetStatus($"{label} failed ({e.ErrorCode?.ToString() ?? "no code"}, HTTP {e.HttpStatus?.ToString() ?? "-"}): {e.Message}");
+
+            // Everything the native error carried (credentials already redacted), for the IDE
+            // output window / device log.
+            foreach (System.Collections.DictionaryEntry entry in e.Data)
+            {
+                System.Diagnostics.Debug.WriteLine($"[IntercomException] {entry.Key} = {entry.Value}");
+            }
         }
         catch (PlatformNotSupportedException e)
         {

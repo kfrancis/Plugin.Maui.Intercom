@@ -448,9 +448,7 @@ partial class IntercomImplementation : IIntercom
 
         public void OnFailure(int errorCode, string? message)
         {
-            _completion.TrySetException(new IntercomException(
-                message ?? "The Intercom operation failed.",
-                errorCode < 0 ? null : errorCode));
+            _completion.TrySetException(IntercomErrorMapper.FromAndroid(errorCode, message));
             _registration.Dispose();
         }
     }
@@ -489,9 +487,7 @@ partial class IntercomImplementation : IIntercom
 
         public void OnFailure(int errorCode, string? message)
         {
-            _completion.TrySetException(new IntercomException(
-                message ?? "The Intercom operation failed.",
-                errorCode < 0 ? null : errorCode));
+            _completion.TrySetException(IntercomErrorMapper.FromAndroid(errorCode, message));
             _registration.Dispose();
         }
     }

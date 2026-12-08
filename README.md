@@ -254,7 +254,8 @@ attributes.Companies.Add(new IntercomCompany { CompanyId = "abc1234", Name = "Sa
 await Intercom.Default.LoginUserAsync(attributes);
 ```
 
-Failures throw `IntercomException`, which carries the native code:
+Failures throw `IntercomException`, which carries the native code and, when Intercom rejected
+an HTTP request, its status:
 
 ```csharp
 try
@@ -263,9 +264,28 @@ try
 }
 catch (IntercomException e)
 {
-    logger.LogError("Intercom login failed ({Code}): {Message}", e.ErrorCode, e.Message);
+    logger.LogError("Intercom login failed ({Code}, HTTP {Status}): {Message}", e.ErrorCode, e.HttpStatus, e.Message);
 }
 ```
+
+The message is written to be useful on its own, for loggers that record nothing else:
+
+- **Android** passes the SDK's message through, e.g.
+  `ERROR - [HTTP 400] - user_id from the intercom_user_jwt payload does not match provided user_id`.
+  `HttpStatus` is parsed from it; the SDK's own `ErrorCode` is 1001 for every HTTP failure.
+- **iOS** starts from `NSError.LocalizedDescription` (`HTTP Error: 400 bad request`) and appends
+  whatever else the SDK reported: the failure reason, the recovery suggestion, any server
+  reason found in a response body, and the underlying error chain. A `[HTTP <status>]` prefix
+  is added when the description does not already carry the status. `HttpStatus` comes from
+  the SDK's `kIntercomHTTPStatusCode` `userInfo` entry.
+
+The same details are in `Exception.Data`, with string or primitive values only, under the keys
+in `IntercomException.DataKeys`: `Intercom.ErrorCode`, `Intercom.NativeDomain` (iOS),
+`Intercom.HttpStatus`, and on iOS every `NSError.UserInfo` entry as `Intercom.UserInfo.<key>`
+(a nested error such as `NSUnderlyingError` becomes `Intercom.UserInfo.NSUnderlyingError.Domain`,
+`.Code`, `.Description` and `.UserInfo.<key>`). Entries whose key names a credential are left
+out, and anything that looks like a JWT, a hex user hash or a `Bearer`/`Basic` credential is
+replaced with `[redacted]` in both the message and `Data`.
 
 Update attributes later with `UpdateUserAsync`, which takes the same object.
 
@@ -279,7 +299,12 @@ Intercom.Default.SetUserHash("hmac-sha256-hash");
 Intercom.Default.SetUserJwt(jwtFromYourServer);
 ```
 
-Call either one *before* logging a user in.
+Call either one *before* logging a user in, and from the same thread as the login call.
+Both dispatch to the main thread: called from the same thread they reach the native SDK in
+order, but a `SetUserJwt` posted from a background thread can still be queued when a
+`LoginUserAsync` made on the main thread runs, and the login then goes out without it.
+The JWT's `user_id` must be the `UserId` you log in with. Sign it with the secret for the
+platform it is used on — Intercom's iOS and Android secrets are not interchangeable.
 
 A JWT that expires mid-session fails every request until a new one is set. Register a
 provider and Intercom asks for a fresh token when the current one is about to expire or has
