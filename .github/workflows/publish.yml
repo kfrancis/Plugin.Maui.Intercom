@@ -392,9 +392,44 @@ jobs:
           </configuration>
           EOF
 
+      - name: Restore main package
+        run: dotnet restore src/Plugin.Maui.Intercom/Plugin.Maui.Intercom.csproj --configfile nuget.local.config -p:Version=${{ needs.version.outputs.version }}
+
+      # The plugin's Android TFMs compile against android.jar: API 35 for net9.0-android,
+      # 36 for net10.0-android. Hosted macos-26 preinstalls an SDK holding both (ANDROID_HOME);
+      # the self-hosted Mac has none, and installing one into the runner user's
+      # ~/Library/Android/sdk would be global state. So: use a preinstalled SDK that has both
+      # platforms, otherwise provision one under the runner's tool cache with the workload's
+      # own InstallAndroidDependencies target, which persists between runs. The result is
+      # exported as AndroidSdkDirectory, which MSBuild reads as a property in later steps.
+      # Raise the API list together with the android TFMs' platform versions.
+      - name: Ensure Android SDK platforms
+        run: |
+          apis=(35 36)
+          has_platforms() {
+            local api
+            for api in "${apis[@]}"; do [[ -f "$1/platforms/android-$api/android.jar" ]] || return 1; done
+          }
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}"; do
+            if [[ -n "$d" ]] && has_platforms "$d"; then
+              echo "Using preinstalled Android SDK at $d"
+              echo "AndroidSdkDirectory=$d" >> "$GITHUB_ENV"
+              exit 0
+            fi
+          done
+          sdk="$RUNNER_TOOL_CACHE/intercom-android-sdk"
+          echo "AndroidSdkDirectory=$sdk" >> "$GITHUB_ENV"
+          if has_platforms "$sdk"; then echo "Using cached Android SDK at $sdk"; exit 0; fi
+          mkdir -p "$sdk"
+          for tfm in net9.0-android net10.0-android; do
+            dotnet build src/Plugin.Maui.Intercom/Plugin.Maui.Intercom.csproj --no-restore -f "$tfm" \
+              -t:InstallAndroidDependencies \
+              -p:AndroidSdkDirectory="$sdk" -p:JavaSdkDirectory="$JAVA_HOME" -p:AcceptAndroidSDKLicenses=True
+          done
+          has_platforms "$sdk" || { echo "::error::InstallAndroidDependencies left android-${apis[*]} missing from $sdk"; ls "$sdk/platforms" 2>/dev/null; exit 1; }
+
       - name: Build and pack main package
         run: |
-          dotnet restore src/Plugin.Maui.Intercom/Plugin.Maui.Intercom.csproj --configfile nuget.local.config -p:Version=${{ needs.version.outputs.version }}
           dotnet build src/Plugin.Maui.Intercom/Plugin.Maui.Intercom.csproj -c Release --no-restore -p:Version=${{ needs.version.outputs.version }}
           dotnet pack src/Plugin.Maui.Intercom/Plugin.Maui.Intercom.csproj -c Release --no-build --output nuget -p:Version=${{ needs.version.outputs.version }}
 
