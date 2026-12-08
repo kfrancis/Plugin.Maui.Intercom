@@ -356,14 +356,14 @@
     <AndroidLibrary Include="Jars\coil-gif-2.7.0.aar" Bind="false" Visible="false" />
     <AndroidLibrary Remove="Jars\coil-video-2.7.0.aar" />
     <AndroidLibrary Include="Jars\coil-video-2.7.0.aar" Bind="false" Visible="false" />
-    <AndroidLibrary Remove="Jars\intercom-sdk-base-18.11.0.aar" />
-    <AndroidLibrary Include="Jars\intercom-sdk-base-18.11.0.aar" Bind="false" Visible="false" />
-    <AndroidLibrary Remove="Jars\intercom-sdk-ui-18.11.0.aar" />
-    <AndroidLibrary Include="Jars\intercom-sdk-ui-18.11.0.aar" Bind="false" Visible="false" />
-    <AndroidLibrary Remove="Jars\intercom-sdk-lightcompressor-18.11.0.aar" />
-    <AndroidLibrary Include="Jars\intercom-sdk-lightcompressor-18.11.0.aar" Bind="false" Visible="false" />
-    <AndroidLibrary Remove="Jars\nexus-client-android-6.4.0.aar" />
-    <AndroidLibrary Include="Jars\nexus-client-android-6.4.0.aar" Bind="false" Visible="false" />
+    <AndroidLibrary Remove="Jars\intercom-sdk-base-19.0.1.aar" />
+    <AndroidLibrary Include="Jars\intercom-sdk-base-19.0.1.aar" Bind="false" Visible="false" />
+    <AndroidLibrary Remove="Jars\intercom-sdk-ui-19.0.1.aar" />
+    <AndroidLibrary Include="Jars\intercom-sdk-ui-19.0.1.aar" Bind="false" Visible="false" />
+    <AndroidLibrary Remove="Jars\intercom-sdk-lightcompressor-19.0.1.aar" />
+    <AndroidLibrary Include="Jars\intercom-sdk-lightcompressor-19.0.1.aar" Bind="false" Visible="false" />
+    <AndroidLibrary Remove="Jars\nexus-client-android-6.5.0.aar" />
+    <AndroidLibrary Include="Jars\nexus-client-android-6.5.0.aar" Bind="false" Visible="false" />
     <!-- androidx.paging:paging-common and paging-compose have no Xamarin.AndroidX binding
          for their Android-variant classes. From 3.3.x both are KMP facades: the facade AAR
          carries only a manifest/licence stub; the actual JVM bytecode lives in the sibling

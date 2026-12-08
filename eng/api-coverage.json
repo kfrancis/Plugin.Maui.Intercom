@@ -1,6 +1,6 @@
 {
-  "androidSdkVersion": "18.11.0",
-  "iosSdkVersion": "19.9.2",
+  "androidSdkVersion": "19.0.1",
+  "iosSdkVersion": "19.14.0",
   "symbols": {
     "android:io.intercom.android.sdk.AuthToken#<init>(String,String)": {
       "status": "covered",
@@ -229,10 +229,6 @@
     "android:io.intercom.android.sdk.Intercom#setLogLevel(int)": {
       "status": "covered",
       "member": "IIntercom.EnableLogging"
-    },
-    "android:io.intercom.android.sdk.Intercom#setMessengerEnvironment(String)": {
-      "status": "skipped",
-      "reason": "Android-only: Intercom for iOS declares no setMessengerEnvironment on its public ObjC surface, and the API only applies to Fin for Platforms standalone apps. Surfacing it would add a member that throws PlatformNotSupportedException on half the targets."
     },
     "android:io.intercom.android.sdk.Intercom#setThemeMode(ThemeMode)": {
       "status": "covered",
@@ -834,6 +830,22 @@
       "status": "covered",
       "member": "HelpCenterCollectionContent.Title"
     },
+    "ios:ICMLocationPermissionProvider-currentAuthorizationStatus": {
+      "status": "skipped",
+      "reason": "iOS-only: Intercom for Android declares no location-permission provider. Location permission is app-owned CoreLocation state (the SDK stopped linking CoreLocation in 19.11.0), and the provider only gates Mobile Carousel location screens; iOS apps can implement ICMLocationPermissionProvider and call IntercomBinding.Intercom.SetLocationPermissionProvider directly."
+    },
+    "ios:ICMLocationPermissionProvider-requestAlwaysPermission": {
+      "status": "skipped",
+      "reason": "iOS-only: Intercom for Android declares no location-permission provider. Location permission is app-owned CoreLocation state (the SDK stopped linking CoreLocation in 19.11.0), and the provider only gates Mobile Carousel location screens; iOS apps can implement ICMLocationPermissionProvider and call IntercomBinding.Intercom.SetLocationPermissionProvider directly."
+    },
+    "ios:ICMLocationPermissionProvider-requestWhenInUsePermission": {
+      "status": "skipped",
+      "reason": "iOS-only: Intercom for Android declares no location-permission provider. Location permission is app-owned CoreLocation state (the SDK stopped linking CoreLocation in 19.11.0), and the provider only gates Mobile Carousel location screens; iOS apps can implement ICMLocationPermissionProvider and call IntercomBinding.Intercom.SetLocationPermissionProvider directly."
+    },
+    "ios:ICMLocationPermissionProvider.authorizationStatusDidChange": {
+      "status": "skipped",
+      "reason": "iOS-only: Intercom for Android declares no location-permission provider. Location permission is app-owned CoreLocation state (the SDK stopped linking CoreLocation in 19.11.0), and the provider only gates Mobile Carousel location screens; iOS apps can implement ICMLocationPermissionProvider and call IntercomBinding.Intercom.SetLocationPermissionProvider directly."
+    },
     "ios:ICMUserAttributes+nullDateAttribute": {
       "status": "skipped",
       "reason": "iOS-only sentinel for clearing an attribute. Android has no equivalent, so null-clearing is not modelled cross-platform."
@@ -1002,6 +1014,14 @@
       "status": "covered",
       "member": "IIntercom.SetLauncherVisible"
     },
+    "ios:Intercom+setLocationPermissionProvider:": {
+      "status": "skipped",
+      "reason": "iOS-only: Intercom for Android declares no location-permission provider. Location permission is app-owned CoreLocation state (the SDK stopped linking CoreLocation in 19.11.0), and the provider only gates Mobile Carousel location screens; iOS apps can implement ICMLocationPermissionProvider and call IntercomBinding.Intercom.SetLocationPermissionProvider directly."
+    },
+    "ios:Intercom+setMessengerStyleId:": {
+      "status": "skipped",
+      "reason": "iOS-only: Intercom for Android 19.0.1 declares no Messenger style selector. Only needed by apps that serve several brands from one bundle ID; iOS apps can call IntercomBinding.Intercom.SetMessengerStyleId directly."
+    },
     "ios:Intercom+setNeedsStatusBarAppearanceUpdate": {
       "status": "skipped",
       "reason": "UIKit status-bar hook with no Android counterpart; iOS consumers can call IntercomBinding.Intercom directly."
@@ -1141,6 +1161,26 @@
     "ios:enum:ICMHelpCenterDataError.somethingWentWrong": {
       "status": "covered",
       "member": "IntercomException.ErrorCode"
+    },
+    "ios:enum:ICMLocationAuthorizationStatus.ICMLocationAuthorizationStatusAuthorizedAlways": {
+      "status": "skipped",
+      "reason": "iOS-only: Intercom for Android declares no location-permission provider. Location permission is app-owned CoreLocation state (the SDK stopped linking CoreLocation in 19.11.0), and the provider only gates Mobile Carousel location screens; iOS apps can implement ICMLocationPermissionProvider and call IntercomBinding.Intercom.SetLocationPermissionProvider directly."
+    },
+    "ios:enum:ICMLocationAuthorizationStatus.ICMLocationAuthorizationStatusAuthorizedWhenInUse": {
+      "status": "skipped",
+      "reason": "iOS-only: Intercom for Android declares no location-permission provider. Location permission is app-owned CoreLocation state (the SDK stopped linking CoreLocation in 19.11.0), and the provider only gates Mobile Carousel location screens; iOS apps can implement ICMLocationPermissionProvider and call IntercomBinding.Intercom.SetLocationPermissionProvider directly."
+    },
+    "ios:enum:ICMLocationAuthorizationStatus.ICMLocationAuthorizationStatusDenied": {
+      "status": "skipped",
+      "reason": "iOS-only: Intercom for Android declares no location-permission provider. Location permission is app-owned CoreLocation state (the SDK stopped linking CoreLocation in 19.11.0), and the provider only gates Mobile Carousel location screens; iOS apps can implement ICMLocationPermissionProvider and call IntercomBinding.Intercom.SetLocationPermissionProvider directly."
+    },
+    "ios:enum:ICMLocationAuthorizationStatus.ICMLocationAuthorizationStatusNotDetermined": {
+      "status": "skipped",
+      "reason": "iOS-only: Intercom for Android declares no location-permission provider. Location permission is app-owned CoreLocation state (the SDK stopped linking CoreLocation in 19.11.0), and the provider only gates Mobile Carousel location screens; iOS apps can implement ICMLocationPermissionProvider and call IntercomBinding.Intercom.SetLocationPermissionProvider directly."
+    },
+    "ios:enum:ICMLocationAuthorizationStatus.ICMLocationAuthorizationStatusRestricted": {
+      "status": "skipped",
+      "reason": "iOS-only: Intercom for Android declares no location-permission provider. Location permission is app-owned CoreLocation state (the SDK stopped linking CoreLocation in 19.11.0), and the provider only gates Mobile Carousel location screens; iOS apps can implement ICMLocationPermissionProvider and call IntercomBinding.Intercom.SetLocationPermissionProvider directly."
     },
     "ios:enum:ICMThemeOverride.ICMThemeOverrideDark": {
       "status": "covered",
