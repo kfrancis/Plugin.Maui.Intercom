@@ -16,6 +16,21 @@
 # Every package multi-targets net9.0 and net10.0 (see the TFM matrix in Directory.Build.props).
 # Both bands build from the .NET 10 SDK pinned in global.json — the android/ios workloads carry
 # the net9 reference packs — so no job needs a second SDK band installed.
+#
+# macOS runner. The three macOS jobs run on the repository's self-hosted Mac (labels
+# self-hosted, macOS, ARM64) because hosted macos-26 capacity ran out: jobs sat queued and
+# GitHub cancelled them with "The job was not acquired by Runner of type hosted".
+#   - Pull requests from forks always take hosted macos-26. This repository is public, and
+#     a self-hosted runner would otherwise execute a stranger's code on that machine.
+#   - Setting the repository variable INTERCOM_MACOS_RUNNER to 'hosted' sends every macOS
+#     job back to macos-26, e.g. while the Mac is offline (queued self-hosted jobs wait;
+#     they do not fail over).
+#   - The Mac is a shared machine, so the jobs change no global state on it: Xcode is chosen
+#     per job with DEVELOPER_DIR / MD_APPLE_SDK_ROOT, not `sudo xcode-select`; .NET and its
+#     workloads go to $RUNNER_TOOL_CACHE/intercom-dotnet, not ~/.dotnet; NuGet's caches go
+#     to $RUNNER_TEMP, so consumer-test's --clear-cache wipes only this job's.
+#   - It must have every Xcode the jobs name installed at /Applications/Xcode_<v>.app:
+#     $XCODE_PATH and each consumer-test matrix entry. The prepare step fails fast if not.
 
 name: publish
 on:
@@ -209,7 +224,7 @@ jobs:
 
   # ──────────────────────────────────────────────────────────────────────────
   ios-binding:
-    runs-on: macos-26
+    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository || vars.INTERCOM_MACOS_RUNNER == 'hosted') && 'macos-26' || fromJSON('["self-hosted","macOS","ARM64"]') }}
     timeout-minutes: 45
     needs: [ version, api-coverage, tests ]
     permissions:
@@ -219,8 +234,22 @@ jobs:
         with:
           show-progress: false
 
-      - name: Select Xcode 26.6
-        run: sudo xcode-select -s "$XCODE_PATH"
+      # Selects Xcode for this job only and keeps .NET, workloads and NuGet caches out of
+      # the runner user's home. See "macOS runner" at the top of this file.
+      - name: Prepare macOS runner (Xcode 26.6)
+        run: |
+          xcode="$XCODE_PATH"
+          test -d "$xcode" || { echo "::error::$xcode is not installed on this runner"; exit 1; }
+          {
+            echo "DEVELOPER_DIR=$xcode/Contents/Developer"
+            echo "MD_APPLE_SDK_ROOT=$xcode"
+            echo "DOTNET_INSTALL_DIR=$RUNNER_TOOL_CACHE/intercom-dotnet"
+            echo "NUGET_PACKAGES=$RUNNER_TEMP/nuget/packages"
+            echo "NUGET_HTTP_CACHE_PATH=$RUNNER_TEMP/nuget/http-cache"
+            echo "NUGET_PLUGINS_CACHE_PATH=$RUNNER_TEMP/nuget/plugins-cache"
+            echo "NUGET_SCRATCH=$RUNNER_TEMP/nuget/scratch"
+          } >> "$GITHUB_ENV"
+          DEVELOPER_DIR="$xcode/Contents/Developer" xcodebuild -version
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v5
@@ -233,7 +262,7 @@ jobs:
       - name: Cache NuGet packages
         uses: actions/cache@v4
         with:
-          path: ~/.nuget/packages
+          path: ${{ runner.temp }}/nuget/packages
           key: nuget-ios-${{ runner.os }}-xcode26.6-${{ hashFiles('global.json', 'Directory.Build.props', 'src/macios/**/*.csproj') }}
 
       - name: Generate, build and pack iOS binding
@@ -284,7 +313,7 @@ jobs:
 
   # ──────────────────────────────────────────────────────────────────────────
   main-package:
-    runs-on: macos-26
+    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository || vars.INTERCOM_MACOS_RUNNER == 'hosted') && 'macos-26' || fromJSON('["self-hosted","macOS","ARM64"]') }}
     timeout-minutes: 30
     needs: [ version, android, ios-binding ]
     permissions:
@@ -294,8 +323,22 @@ jobs:
         with:
           show-progress: false
 
-      - name: Select Xcode 26.6
-        run: sudo xcode-select -s "$XCODE_PATH"
+      # Selects Xcode for this job only and keeps .NET, workloads and NuGet caches out of
+      # the runner user's home. See "macOS runner" at the top of this file.
+      - name: Prepare macOS runner (Xcode 26.6)
+        run: |
+          xcode="$XCODE_PATH"
+          test -d "$xcode" || { echo "::error::$xcode is not installed on this runner"; exit 1; }
+          {
+            echo "DEVELOPER_DIR=$xcode/Contents/Developer"
+            echo "MD_APPLE_SDK_ROOT=$xcode"
+            echo "DOTNET_INSTALL_DIR=$RUNNER_TOOL_CACHE/intercom-dotnet"
+            echo "NUGET_PACKAGES=$RUNNER_TEMP/nuget/packages"
+            echo "NUGET_HTTP_CACHE_PATH=$RUNNER_TEMP/nuget/http-cache"
+            echo "NUGET_PLUGINS_CACHE_PATH=$RUNNER_TEMP/nuget/plugins-cache"
+            echo "NUGET_SCRATCH=$RUNNER_TEMP/nuget/scratch"
+          } >> "$GITHUB_ENV"
+          DEVELOPER_DIR="$xcode/Contents/Developer" xcodebuild -version
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v5
@@ -360,7 +403,7 @@ jobs:
   # net10 run proves nothing about net9 — which is the band that exists for consumers
   # this repo cannot otherwise reach.
   consumer-test:
-    runs-on: macos-26
+    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository || vars.INTERCOM_MACOS_RUNNER == 'hosted') && 'macos-26' || fromJSON('["self-hosted","macOS","ARM64"]') }}
     timeout-minutes: 75
     needs: [ version, main-package ]
     permissions:
@@ -395,11 +438,22 @@ jobs:
         with:
           show-progress: false
 
-      - name: Select Xcode for ${{ matrix.tfm }}
+      # Selects Xcode for this job only and keeps .NET, workloads and NuGet caches out of
+      # the runner user's home. See "macOS runner" at the top of this file.
+      - name: Prepare macOS runner (Xcode for ${{ matrix.tfm }})
         run: |
-          test -d "${{ matrix.xcode }}" || { echo "::error::${{ matrix.xcode }} is not on this runner image"; exit 1; }
-          sudo xcode-select -s "${{ matrix.xcode }}"
-          xcodebuild -version
+          xcode="${{ matrix.xcode }}"
+          test -d "$xcode" || { echo "::error::$xcode is not installed on this runner"; exit 1; }
+          {
+            echo "DEVELOPER_DIR=$xcode/Contents/Developer"
+            echo "MD_APPLE_SDK_ROOT=$xcode"
+            echo "DOTNET_INSTALL_DIR=$RUNNER_TOOL_CACHE/intercom-dotnet"
+            echo "NUGET_PACKAGES=$RUNNER_TEMP/nuget/packages"
+            echo "NUGET_HTTP_CACHE_PATH=$RUNNER_TEMP/nuget/http-cache"
+            echo "NUGET_PLUGINS_CACHE_PATH=$RUNNER_TEMP/nuget/plugins-cache"
+            echo "NUGET_SCRATCH=$RUNNER_TEMP/nuget/scratch"
+          } >> "$GITHUB_ENV"
+          DEVELOPER_DIR="$xcode/Contents/Developer" xcodebuild -version
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v5
