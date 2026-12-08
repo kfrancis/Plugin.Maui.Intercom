@@ -80,7 +80,9 @@ Four things follow, all of which have bitten:
   band, so a `net9.0-*` inner build would ask for `Microsoft.Maui.Controls` 10.x — which
   has no net9 lib (NU1202). `Directory.Build.props` pins it for net9 inner builds;
   `eng/test-consumer.sh` pins it again, because the clean-room app it generates lives
-  outside the repo and never sees that file.
+  outside the repo and never sees that file. For the same reason it writes its own
+  `global.json` from the repo's `sdk` section: without it the app took the runner image's
+  newest SDK (11.0.100), which has none of the pinned band's workloads (NETSDK1147).
 - **The Android binding must not build its TFMs in parallel.** Every inner build runs
   Gradle in the same `src/android/native` project directory, differing only by an init
   script that redirects the build directory. Concurrently they share one project cache and
@@ -172,7 +174,7 @@ The iOS binding uses the `SwiftBindings.Sdk` MSBuild project SDK from
 
 ### Android binding
 
-Native Java code in `src/android/native/mauiintercom/` wraps the Intercom Android SDK; `AndroidGradleProject` in the binding csproj drives Gradle. Vendored AARs live in `src/android/Intercom.Android.Binding/Jars/`. The Intercom Android SDK version (18.11.0) must stay compatible with the pinned Xamarin.AndroidX.Compose packages.
+Native Java code in `src/android/native/mauiintercom/` wraps the Intercom Android SDK; `AndroidGradleProject` in the binding csproj drives Gradle. Vendored AARs live in `src/android/Intercom.Android.Binding/Jars/`. The Intercom Android SDK version (19.0.1) must stay compatible with the pinned Xamarin.AndroidX.Compose packages.
 
 Three Android-specific traps, all fixed and all easy to reintroduce:
 
@@ -185,7 +187,7 @@ Three Android-specific traps, all fixed and all easy to reintroduce:
 
 ### Optional Ably add-on
 
-`src/android/Intercom.Android.Ably/` packs `Plugin.Maui.Intercom.Android.Ably` — the realtime client Intercom uses for live conversation updates. Opt-in: the main package must never depend on it (`eng/validate-packages.sh` asserts this). It vendors **`ably-java`** (1.7.2, matching what Intercom 18.11.0's POM asks of `ably-android`), not `ably-android`, because Intercom only references core `io.ably.lib.{realtime,rest,types}` types and `ably-android`'s closure includes Firebase Messaging. Without the package Intercom degrades gracefully to polling and logs a "No realtime" warning.
+`src/android/Intercom.Android.Ably/` packs `Plugin.Maui.Intercom.Android.Ably` — the realtime client Intercom uses for live conversation updates. Opt-in: the main package must never depend on it (`eng/validate-packages.sh` asserts this). It vendors **`ably-java`** (1.7.2, matching what Intercom 19.0.1's POM asks of `ably-android`), not `ably-android`, because Intercom only references core `io.ably.lib.{realtime,rest,types}` types and `ably-android`'s closure includes Firebase Messaging. Without the package Intercom degrades gracefully to polling and logs a "No realtime" warning.
 
 ### Platform-Specific Code Pattern
 

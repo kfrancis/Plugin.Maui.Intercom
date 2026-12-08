@@ -18,6 +18,7 @@
 #import <Intercom/ICMHelpCenterArticle.h>
 #import <Intercom/ICMHelpCenterArticleAuthor.h>
 #import <Intercom/IntercomContent.h>
+#import <Intercom/ICMLocationPermissionProvider.h>
 
 typedef NS_ENUM(NSInteger, ICMThemeOverride) {
     ICMThemeOverrideNone,
@@ -116,6 +117,22 @@ NS_ASSUME_NONNULL_BEGIN
  and requests rejected for an expired JWT fail until you call ``setUserJwt:`` with a new one.
  */
 + (void)removeUserJwtProvider;
+
+/**
+ Sets which Messenger style your app shows.
+ - Note: Call this when your app launches.
+
+ By default, the Messenger shows the style whose App ID matches your app's bundle ID, or your default style if
+ none matches. Use this to choose a different style, for example when one app serves several brands. A style ID
+ that doesn't match one of your mobile Messenger styles is ignored.
+
+ The style ID is kept across app launches and when the user logs out. If you change it while a user is logged in,
+ the new style is shown the next time the Messenger opens.
+
+ - Parameters:
+    - messengerStyleId: The ID of the Messenger style to show. Pass `nil` or an empty string to clear it.
+ */
++ (void)setMessengerStyleId:(nullable NSString *)messengerStyleId;
 
 /**
  Provide Intercom with your auth tokens which can be used for functionality
@@ -436,6 +453,21 @@ UIKIT_EXTERN NSString *const IntercomUnreadTicketCountDidChangeNotification;
  - themeOverride: The theme override to apply. Use ICMThemeOverrideNone to clear the override and use server configuration.
  */
 + (void)setThemeOverride:(ICMThemeOverride)themeOverride;
+
+
+#pragma mark - Location Permission
+
+/**
+ Sets the provider Intercom uses to ask for location permission from Mobile Carousel screens.
+
+ Intercom does not use CoreLocation itself, so your app does not need a location purpose string
+ unless it asks for location. Carousel screens that ask for location permission are only shown
+ once a provider is set. See ``ICMLocationPermissionProvider`` for an example implementation.
+
+ - Parameters:
+    - provider: The provider to ask for location permission, or `nil` to remove it. Intercom keeps a strong reference to it.
+ */
++ (void)setLocationPermissionProvider:(nullable id<ICMLocationPermissionProvider>)provider;
 
 
 #pragma mark - Intercom Notifications

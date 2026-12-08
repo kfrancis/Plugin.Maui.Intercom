@@ -313,7 +313,10 @@ def parse_ios(dirpath):
 
             m = PROPERTY_RX.match(line)
             if m and current_class:
-                name = re.split(r"[\s*]+", m.group(2).strip())[-1]
+                # A block-typed property names itself inside `(^name)`; its last
+                # token is the block's parameter list, not the property.
+                block = re.search(r"\(\s*\^\s*(\w+)\s*\)", m.group(2))
+                name = block.group(1) if block else re.split(r"[\s*]+", m.group(2).strip())[-1]
                 symbols.add("ios:%s.%s" % (current_class, name))
                 continue
 

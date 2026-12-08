@@ -74,6 +74,26 @@ if [[ "$CLEAR_CACHE" == "true" ]]; then
   dotnet nuget locals all --clear
 fi
 
+# ── Pin the SDK the repo pins ───────────────────────────────────────────────
+# The app lives outside the repo, so the repo's global.json does not reach it and
+# `dotnet` picks the newest SDK on the machine. When the macOS runner image added
+# SDK 11.0.100, the app resolved it, found none of the workloads CI installed into
+# the pinned 10.0 band, and failed with NETSDK1147. Copy only the "sdk" section:
+# the msbuild-sdks entry is the iOS binding's build tool, not a consumer's.
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SDK_VERSION="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$REPO_ROOT/global.json" | head -1)"
+SDK_ROLL="$(sed -n 's/.*"rollForward"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$REPO_ROOT/global.json" | head -1)"
+[[ -n "$SDK_VERSION" ]] || { echo "::error::could not read sdk.version from $REPO_ROOT/global.json"; exit 1; }
+cat > "$APP_ROOT/global.json" <<EOF
+{
+  "sdk": {
+    "version": "$SDK_VERSION",
+    "rollForward": "${SDK_ROLL:-latestFeature}"
+  }
+}
+EOF
+(cd "$APP_ROOT" && echo "Consumer SDK: $(dotnet --version)")
+
 # ── Temporary NuGet.config: local feed first, nuget.org for everything else ──
 cat > "$APP_ROOT/NuGet.config" <<EOF
 <?xml version="1.0" encoding="utf-8"?>
