@@ -29,8 +29,13 @@
 #     per job with DEVELOPER_DIR / MD_APPLE_SDK_ROOT, not `sudo xcode-select`; .NET and its
 #     workloads go to $RUNNER_TOOL_CACHE/intercom-dotnet, not ~/.dotnet; NuGet's caches go
 #     to $RUNNER_TEMP, so consumer-test's --clear-cache wipes only this job's.
-#   - It must have every Xcode the jobs name installed at /Applications/Xcode_<v>.app:
-#     $XCODE_PATH and each consumer-test matrix entry. The prepare step fails fast if not.
+#   - Xcode is found by version, not path: the prepare step takes the first
+#     /Applications/Xcode*.app whose CFBundleShortVersionString is $XCODE_VERSION (or the
+#     consumer-test matrix entry's), so hosted Xcode_26.6.app and xcodes' Xcode-26.6.0.app
+#     both match. The Mac needs every version the jobs name installed beside whatever it
+#     selects by default; the step fails fast, listing what it found, if one is missing.
+#     The net9 band has no .NET for iOS pack past Xcode 26.5, so 26.5 cannot be dropped
+#     while net9 ships.
 
 name: publish
 on:
@@ -66,12 +71,12 @@ concurrency:
 env:
   DOTNET_NOLOGO: true
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
-  XCODE_PATH: /Applications/Xcode_26.6.app
+  XCODE_VERSION: '26.6'
   # Workload set every `dotnet workload install` below is pinned to. Unpinned, it follows
   # whatever SDK the runner image preinstalls: when macos-26 picked up SDK 10.0.403, its
   # workload set brought Microsoft.iOS.Sdk.net10.0_27.1 (27.1.10018), which demands
   # Xcode 27.1 — not on the image — and every iOS *app* build failed E0191 while the
-  # library jobs stayed green. Bump this together with XCODE_PATH and the consumer-test
+  # library jobs stayed green. Bump this together with XCODE_VERSION and the consumer-test
   # Xcode matrix, never on its own.
   INTERCOM_WORKLOAD_SET: '10.0.401'
 
@@ -238,8 +243,15 @@ jobs:
       # the runner user's home. See "macOS runner" at the top of this file.
       - name: Prepare macOS runner (Xcode 26.6)
         run: |
-          xcode="$XCODE_PATH"
-          test -d "$xcode" || { echo "::error::$xcode is not installed on this runner"; exit 1; }
+          xcode="$XCODE_VERSION"
+          want="$xcode"; xcode=""
+          for app in /Applications/Xcode*.app; do
+            v=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist" 2>/dev/null) || continue
+            echo "found $app ($v)"
+            if [[ -z "$xcode" && ( "$v" == "$want" || "$v" == "$want".* ) ]]; then xcode="$app"; fi
+          done
+          [[ -n "$xcode" ]] || { echo "::error::Xcode $want is not installed on this runner (looked in /Applications/Xcode*.app)"; exit 1; }
+          echo "using $xcode"
           {
             echo "DEVELOPER_DIR=$xcode/Contents/Developer"
             echo "MD_APPLE_SDK_ROOT=$xcode"
@@ -327,8 +339,15 @@ jobs:
       # the runner user's home. See "macOS runner" at the top of this file.
       - name: Prepare macOS runner (Xcode 26.6)
         run: |
-          xcode="$XCODE_PATH"
-          test -d "$xcode" || { echo "::error::$xcode is not installed on this runner"; exit 1; }
+          xcode="$XCODE_VERSION"
+          want="$xcode"; xcode=""
+          for app in /Applications/Xcode*.app; do
+            v=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist" 2>/dev/null) || continue
+            echo "found $app ($v)"
+            if [[ -z "$xcode" && ( "$v" == "$want" || "$v" == "$want".* ) ]]; then xcode="$app"; fi
+          done
+          [[ -n "$xcode" ]] || { echo "::error::Xcode $want is not installed on this runner (looked in /Applications/Xcode*.app)"; exit 1; }
+          echo "using $xcode"
           {
             echo "DEVELOPER_DIR=$xcode/Contents/Developer"
             echo "MD_APPLE_SDK_ROOT=$xcode"
@@ -411,7 +430,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Xcode is pinned per band, not to the workflow-wide $XCODE_PATH. Each .NET for
+        # Xcode is pinned per band, not to the workflow-wide $XCODE_VERSION. Each .NET for
         # iOS tooling pack demands one exact Xcode major.minor and errors otherwise
         # (_ValidateXcodeVersion / E0191): the net9 pack on this image is 26.5.9004 and
         # wants Xcode 26.5, the net10 pack wants 26.6. Building the net9 app under 26.6
@@ -428,10 +447,10 @@ jobs:
         # up is a duplicate AOT of the same code for a different RID.
         include:
           - tfm: net9.0-ios
-            xcode: /Applications/Xcode_26.5.app
+            xcode: '26.5'
             fast_simulator: '--fast-simulator'
           - tfm: net10.0-ios
-            xcode: /Applications/Xcode_26.6.app
+            xcode: '26.6'
             fast_simulator: ''
     steps:
       - uses: actions/checkout@v5
@@ -443,7 +462,14 @@ jobs:
       - name: Prepare macOS runner (Xcode for ${{ matrix.tfm }})
         run: |
           xcode="${{ matrix.xcode }}"
-          test -d "$xcode" || { echo "::error::$xcode is not installed on this runner"; exit 1; }
+          want="$xcode"; xcode=""
+          for app in /Applications/Xcode*.app; do
+            v=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist" 2>/dev/null) || continue
+            echo "found $app ($v)"
+            if [[ -z "$xcode" && ( "$v" == "$want" || "$v" == "$want".* ) ]]; then xcode="$app"; fi
+          done
+          [[ -n "$xcode" ]] || { echo "::error::Xcode $want is not installed on this runner (looked in /Applications/Xcode*.app)"; exit 1; }
+          echo "using $xcode"
           {
             echo "DEVELOPER_DIR=$xcode/Contents/Developer"
             echo "MD_APPLE_SDK_ROOT=$xcode"

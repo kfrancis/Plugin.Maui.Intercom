@@ -118,7 +118,7 @@ runs once per iOS band — a green net10 run says nothing about net9.
 net10 pack wants 26.6. The check is gated on `'$(_CanOutputAppBundle)' == 'true'`, so a
 *library* — including the iOS binding itself — builds under either, and only app builds
 notice. That is why the `consumer-test` matrix selects Xcode per band instead of using
-the workflow-wide `$XCODE_PATH`, and why `ValidateXcodeVersion=false` is the wrong
+the workflow-wide `$XCODE_VERSION`, and why `ValidateXcodeVersion=false` is the wrong
 answer there: proving a real consumer app builds is the job's entire purpose.
 
 The same trap arrives from the other side when the runner image updates its SDK: an
@@ -220,7 +220,7 @@ Three Android-specific traps, all fixed and all easy to reintroduce:
 - The main package declares the bindings as platform-conditional NuGet dependencies; consumers must never need to reference a binding directly.
 - Pack with explicit `dotnet pack`; `GeneratePackageOnBuild` is off everywhere.
 - CI (`.github/workflows/publish.yml`): api-coverage (ubuntu) + version → android (ubuntu) + ios-binding (Xcode 26.6) → main-package → consumer-test (clean-room) → deploy (release only, pushes the exact validated artifacts).
-- The three macOS jobs run on the self-hosted Mac (`self-hosted, macOS, ARM64`), not hosted `macos-26`, after hosted capacity left jobs unacquired and cancelled. Fork PRs still take `macos-26` (public repo: never run a stranger's code on that machine), and repo variable `INTERCOM_MACOS_RUNNER=hosted` sends every macOS job back. The Mac is shared, so jobs must not change global state on it: Xcode per job via `DEVELOPER_DIR`/`MD_APPLE_SDK_ROOT` (never `sudo xcode-select`), .NET in `$RUNNER_TOOL_CACHE/intercom-dotnet`, NuGet caches in `$RUNNER_TEMP`. Every Xcode the workflow names must be installed there.
+- The three macOS jobs run on the self-hosted Mac (`self-hosted, macOS, ARM64`), not hosted `macos-26`, after hosted capacity left jobs unacquired and cancelled. Fork PRs still take `macos-26` (public repo: never run a stranger's code on that machine), and repo variable `INTERCOM_MACOS_RUNNER=hosted` sends every macOS job back. The Mac is shared, so jobs must not change global state on it: Xcode per job via `DEVELOPER_DIR`/`MD_APPLE_SDK_ROOT` (never `sudo xcode-select`), .NET in `$RUNNER_TOOL_CACHE/intercom-dotnet`, NuGet caches in `$RUNNER_TEMP`. Xcode is located by version (`CFBundleShortVersionString` of `/Applications/Xcode*.app`), not path, so `xcodes`' `Xcode-26.6.0.app` naming works; every version the workflow names must be installed there beside the machine's default. The net9 band has no iOS pack past Xcode 26.5, so 26.5 stays required while net9 ships.
 - The plugin consumes both bindings as packages, never project references, so a change to `src/android/native` is invisible until the binding is packed. `build.ps1` does that locally (packs into `artifacts/local-feed`, restores against it). It also overrides `IntercomIosBindingVersion` with an already-published version, because the iOS binding cannot be built off macOS — never pass that override when packing.
 
 ## Configuration Notes
