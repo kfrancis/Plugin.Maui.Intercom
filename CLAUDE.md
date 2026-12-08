@@ -219,7 +219,8 @@ Three Android-specific traps, all fixed and all easy to reintroduce:
 - All three packages (`Plugin.Maui.Intercom`, `.iOS.Binding`, `.Android.Binding`) share one version (`Directory.Build.props` / `-p:Version`).
 - The main package declares the bindings as platform-conditional NuGet dependencies; consumers must never need to reference a binding directly.
 - Pack with explicit `dotnet pack`; `GeneratePackageOnBuild` is off everywhere.
-- CI (`.github/workflows/publish.yml`): api-coverage (ubuntu) + version → android (ubuntu) + ios-binding (macos-26, Xcode 26.6) → main-package → consumer-test (clean-room) → deploy (release only, pushes the exact validated artifacts).
+- CI (`.github/workflows/publish.yml`): api-coverage (ubuntu) + version → android (ubuntu) + ios-binding (Xcode 26.6) → main-package → consumer-test (clean-room) → deploy (release only, pushes the exact validated artifacts).
+- The three macOS jobs run on the self-hosted Mac (`self-hosted, macOS, ARM64`), not hosted `macos-26`, after hosted capacity left jobs unacquired and cancelled. Fork PRs still take `macos-26` (public repo: never run a stranger's code on that machine), and repo variable `INTERCOM_MACOS_RUNNER=hosted` sends every macOS job back. The Mac is shared, so jobs must not change global state on it: Xcode per job via `DEVELOPER_DIR`/`MD_APPLE_SDK_ROOT` (never `sudo xcode-select`), .NET in `$RUNNER_TOOL_CACHE/intercom-dotnet`, NuGet caches in `$RUNNER_TEMP`. Every Xcode the workflow names must be installed there.
 - The plugin consumes both bindings as packages, never project references, so a change to `src/android/native` is invisible until the binding is packed. `build.ps1` does that locally (packs into `artifacts/local-feed`, restores against it). It also overrides `IntercomIosBindingVersion` with an already-published version, because the iOS binding cannot be built off macOS — never pass that override when packing.
 
 ## Configuration Notes
