@@ -80,7 +80,9 @@ Four things follow, all of which have bitten:
   band, so a `net9.0-*` inner build would ask for `Microsoft.Maui.Controls` 10.x — which
   has no net9 lib (NU1202). `Directory.Build.props` pins it for net9 inner builds;
   `eng/test-consumer.sh` pins it again, because the clean-room app it generates lives
-  outside the repo and never sees that file.
+  outside the repo and never sees that file. For the same reason it writes its own
+  `global.json` from the repo's `sdk` section: without it the app took the runner image's
+  newest SDK (11.0.100), which has none of the pinned band's workloads (NETSDK1147).
 - **The Android binding must not build its TFMs in parallel.** Every inner build runs
   Gradle in the same `src/android/native` project directory, differing only by an init
   script that redirects the build directory. Concurrently they share one project cache and
